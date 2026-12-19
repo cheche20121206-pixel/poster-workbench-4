@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#11131b">
+<title>自由视觉海报工作台 4.0</title>
+<style>
+:root{--bg:#f2f3f7;--card:#fff;--ink:#202331;--muted:#73798b;--line:#dfe2eb;--accent:#5b5ce2;--soft:#eef0ff}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 system-ui,-apple-system,"Noto Sans SC","Microsoft YaHei",sans-serif}
+header{background:#11131b;color:#fff;padding:20px 16px}header h1{font-size:22px;margin:0 0 4px}header p{font-size:13px;color:#c2c5d1;margin:0}
+main{max-width:1150px;margin:auto;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.08fr);gap:14px;align-items:start}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:15px;padding:15px;min-width:0}.panel h2{font-size:16px;margin:0 0 10px}.panel h3{font-size:14px;margin:15px 0 6px}
+.preview{grid-column:2;grid-row:1 / span 9;position:sticky;top:10px}.preview-wrap{background:#e8eaf0;border-radius:12px;padding:10px}
+canvas{display:block;width:100%;height:auto;max-width:650px;margin:auto;background:#fff;touch-action:pan-y}
+label{display:block;font-size:13px;color:var(--muted);margin:10px 0 5px}input,textarea,select{width:100%;padding:10px 11px;border:1px solid var(--line);border-radius:9px;background:#fff;color:#202331;font:inherit}textarea{min-height:76px;resize:vertical}
+.row{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.row>*{flex:1;min-width:100px}
+button{border:0;border-radius:9px;padding:10px 12px;background:#eceef4;color:#202331;font:inherit;font-weight:650;cursor:pointer}button.primary{background:var(--accent);color:#fff}button:disabled{opacity:.5;cursor:not-allowed}
+.chips{display:flex;flex-wrap:wrap;gap:7px}.chips button{font-size:13px;font-weight:500;padding:7px 10px}.chips button.active{background:#25283a;color:#fff}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:9px}.hint{font-size:12px;color:var(--muted);margin:7px 0 0}.status{font-size:12px;color:#555c70;min-height:20px;margin:8px 0 0}.divider{height:1px;background:var(--line);margin:14px 0}
+canvas{border-radius:5px}.small{font-size:12px;color:var(--muted)}
+#layers{display:flex;gap:7px;flex-wrap:wrap;margin-top:8px}.thumb{width:58px;height:58px;object-fit:cover;border:2px solid transparent;border-radius:8px}.thumb.active{border-color:var(--accent)}
+.notice{background:#fff8e8;border:1px solid #f2dfad;border-radius:9px;padding:9px 10px;font-size:12px;color:#70521a;margin-top:9px}
+@media(max-width:850px){main{display:flex;flex-direction:column}.panel,.preview{width:100%}.preview{position:static;order:2}.preview canvas{max-height:70vh;object-fit:contain}.panel{order:1}.preview{order:0}}
+</style>
+</head>
+<body>
+<header><h1>自由视觉海报工作台 4.0</h1><p>先理解你的描述，再组织主体、空间、材质、光影与排版。支持本地 3D 风格绘制和高清 PNG 导出。</p></header>
+<main>
+<header><h1>自由视觉海报工作台 4.0</h1><p>先理解你的描述，再组织主体、空间、材质、光影与排版。支持本地 3D 风格绘制和高清 PNG 导出。</p></header>
+<main>
+<section class="panel">
+<h2>① 告诉我你想要什么</h2>
+<label>海报标题</label><input id="title" value="BEYOND THE ORDINARY">
+<label>正文</label><textarea id="body">让想象力拥有形状，让每个灵感都值得被看见。</textarea>
+<label>署名</label><input id="footer" value="VISUAL EXPERIMENT · 2026">
+<label>用普通话描述画面（越具体越好）</label>
+<textarea id="desc" placeholder="例如：深蓝色背景中央有一个悬浮的半透明玻璃立方体，立方体周围环绕两条银色金属圆环，强烈的侧逆光，画面有明显空间纵深，标题放在左下角。"></textarea>
+<div class="row"><button class="primary" id="understand">分析描述并生成</button><button id="idea">随机灵感</button></div>
+<p class="status" id="status">当前为本地生成模式，不需要登录或 API 密钥。</p>
+<div id="analysis" class="notice" hidden></div>
+<div class="divider"></div>
+<h2>② 设计方向</h2>
+<label>画面类型</label><div class="chips" id="types">
+<button data-v="3d">3D 立体主体</button><button data-v="scene">3D 场景空间</button><button data-v="type">立体文字</button><button data-v="mix">2D + 3D 混合</button><button data-v="flat">平面设计</button>
+</div>
+<label>立体主体（可自动识别，也可手动指定）</label><div class="chips" id="objects">
+<button data-v="cube">立方体</button><button data-v="sphere">球体</button><button data-v="torus">金属圆环</button><button data-v="pyramid">多面锥体</button><button data-v="cylinder">圆柱体</button><button data-v="glass">玻璃方块</button><button data-v="abstract">抽象雕塑</button>
+</div>
+<div class="grid2">
+<div><label>材质</label><select id="material"><option value="glass">半透明玻璃</option><option value="metal">抛光金属</option><option value="plastic">彩色塑料</option><option value="stone">哑光石材</option><option value="neon">霓虹发光</option></select></div>
+<div><label>空间背景</label><select id="environment"><option value="studio">摄影棚空间</option><option value="grid">透视网格</option><option value="space">深空氛围</option><option value="architect">建筑空间</option><option value="plain">干净留白</option></select></div>
+</div>
+<label>画面复杂度</label><input id="complexity" type="range" min="1" max="5" value="3"><p class="hint" id="complexityText">中等：主体清晰，搭配适量辅助元素。</p>
+<label>配色方向</label><div class="chips" id="palettes">
+<button data-v="blue">深蓝银色</button><button data-v="warm">暖橙紫色</button><button data-v="mono">黑白灰</button><button data-v="neon">霓虹撞色</button><button data-v="earth">大地色</button>
+</div>
+<div class="row"><button id="reroll">换一个构图</button><button class="primary" id="render">应用设计</button></div>
+<div class="divider"></div>
+<h2>③ 精细调整</h2>
+<div class="grid2">
+<div><label>画面比例</label><select id="ratio"><option value="poster">竖版 4:5</option><option value="square">正方形 1:1</option><option value="story">手机壁纸 9:16</option><option value="land">横版 16:9</option></select></div>
+<div><label>标题位置</label><select id="textPosition"><option value="bottom">左下方</option><option value="top">左上方</option><option value="center">居中</option><option value="right">右侧</option></select></div>
+</div>
+<div class="grid2">
+<div><label>背景颜色</label><input type="color" id="bg" value="#101a35"></div>
+<div><label>文字颜色</label><input type="color" id="fg" value="#f6f7ff"></div>
+</div>
+<label>主体大小</label><input id="objectSize" type="range" min="25" max="75" value="48">
+<label>主体左右位置</label><input id="objectX" type="range" min="20" max="80" value="58">
+<label>主体上下位置</label><input id="objectY" type="range" min="20" max="75" value="43">
+<label>标题大小</label><input id="titleSize" type="range" min="45" max="140" value="88">
+<div class="row"><button class="primary" id="save">保存高清 PNG</button></div>
+<p class="hint">本地绘制引擎使用 Canvas 透视、渐变、明暗、遮挡和阴影模拟立体效果；它不是可旋转编辑的真实 3D 模型。</p>
+</section>
+<section class="panel preview">
+<h2>④ 实时预览</h2><div class="preview-wrap"><canvas id="canvas" width="1080" height="1350"></canvas></div>
+<p class="hint">预览会按所选比例自动调整。PNG 导出使用画布原始分辨率。</p>
+</section>
+<section class="panel">
+<h2>⑤ 添加自己的图片（可选）</h2>
+<input id="file" type="file" accept="image/*" multiple>
+<div id="layers"></div>
+<p class="hint">选中缩略图后，可调整位置、大小和透明度。图片只在当前浏览器页面使用。</p>
+<div id="imageTools" hidden>
+<label>图片大小</label><input id="imgSize" type="range" min="10" max="100" value="35">
+<label>透明度</label><input id="imgOpacity" type="range" min="10" max="100" value="100">
+<div class="row"><button id="imgCenter">移到中央</button><button id="imgDelete">删除图片</button></div>
+</div>
+</section>
+<section class="panel">
+<h2>⑥ 真实 AI 功能说明</h2>
+<p class="small">当前文件可以独立运行，描述理解由本地规则完成。若要让真正的 AI 模型理解复杂描述、生成原创图像，需要连接你自己的安全后端服务。</p>
+<label>AI 后端地址（可选）</label><input id="endpoint" placeholder="例如：https://你的服务器域名/api/design">
+<div class="row"><button id="testAI">检查 AI 接口</button></div>
+<p class="hint" id="aiStatus">没有配置时不会发送任何数据，也不会假装调用了 AI。</p>
+<div class="notice">安全提醒：不要把 API Key 填进这个 HTML，也不要提交到公开 GitHub 仓库。API Key 应保存在服务器端。</div>
+</section>
+</main>
+<script>
+(()=>{
+'use strict';
+const $=id=>document.getElementById(id), canvas=$('canvas'),ctx=canvas.getContext('2d');
+const palettes={
+ blue:{bg:'#101a35',fg:'#f5f7ff',a:'#58c7ef',b:'#a7b8d9',c:'#263e70'},
+ warm:{bg:'#29172f',fg:'#fff1e6',a:'#ff9b69',b:'#d9a0ff',c:'#6d376e'},
+ mono:{bg:'#17191e',fg:'#f4f4f1',a:'#d6d9df',b:'#777e8c',c:'#3d414b'},
+ neon:{bg:'#101020',fg:'#fff7ff',a:'#ff3dbb',b:'#40e8ff',c:'#5434a8'},
+ earth:{bg:'#28271f',fg:'#f3e9d4',a:'#d5a46d',b:'#a8a07a',c:'#625d45'}
+};
+let state={type:'3d',object:'cube',material:'glass',environment:'studio',palette:'blue',seed:3,images:[],selected:null};
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+function setStatus(s){$('status').textContent=s}
+function setActive(group,val){$(group).querySelectorAll('button').forEach(b=>b.classList.toggle('active',b.dataset.v===val))}
+function rand(){state.seed=(state.seed*1664525+1013904223)>>>0;return state.seed/4294967296}
+function hexA(hex,a){let n=parseInt(hex.slice(1),16);return `rgba(${n>>16},${(n>>8)&255},${n&255},${a})`}
+function gradient(x1,y1,x2,y2,stops){const gr=ctx.createLinearGradient(x1,y1,x2,y2);stops.forEach(s=>gr.addColorStop(s[0],s[1]));return gr}
+function background(W,H,p){
+ ctx.fillStyle=p.bg;ctx.fillRect(0,0,W,H);
+ if(state.environment==='space'){
+  const r=ctx.createRadialGradient(W*.55,H*.38,10,W*.55,H*.38,W*.8);r.addColorStop(0,hexA(p.c,.75));r.addColorStop(1,p.bg);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
+  ctx.save();ctx.fillStyle='rgba(255,255,255,.7)';for(let i=0;i<100;i++){ctx.beginPath();ctx.arc(rand()*W,rand()*H,rand()*2.2,0,Math.PI*2);ctx.fill()}ctx.restore();
+ }else if(state.environment==='studio'){
+  const r=ctx.createRadialGradient(W*.58,H*.38,10,W*.58,H*.38,W*.72);r.addColorStop(0,hexA(p.c,.7));r.addColorStop(1,p.bg);ctx.fillStyle=r;ctx.fillRect(0,0,W,H);
+ }else if(state.environment==='grid'||state.environment==='architect'){
+  ctx.save();ctx.strokeStyle=hexA(p.a,.22);ctx.lineWidth=2;
+  const horizon=H*.56;ctx.beginPath();ctx.moveTo(0,horizon);ctx.lineTo(W,horizon);
+  for(let i=-8;i<=8;i++){ctx.moveTo(W/2+i*W*.055,horizon);ctx.lineTo(W/2+i*W*.2,H)}
+  for(let j=1;j<9;j++){let y=horizon+(H-horizon)*Math.pow(j/9,1.7);ctx.moveTo(0,y);ctx.lineTo(W,y)}
+  ctx.stroke();
+  if(state.environment==='architect'){ctx.strokeStyle=hexA(p.b,.25);ctx.lineWidth=5;ctx.strokeRect(W*.08,H*.16,W*.84,H*.4);ctx.strokeRect(W*.14,H*.22,W*.72,H*.34)}
+  ctx.restore();
+ }
+}
+function shadow(x,y,rx,ry,color){ctx.save();ctx.fillStyle=color;ctx.filter='blur(24px)';ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();ctx.restore()}
+function drawCube(x,y,size,p,material){
+ const z=size*.5, top=[ [x,y-z*1.35],[x+z*.9,y-z*.85],[x,y-z*.35],[x-z*.9,y-z*.85] ];
+ const left=[top[3],top[2],[x,y+z*1.25],[x-z*.9,y+z*.75]];
+ const right=[top[2],top[1],[x+z*.9,y+z*.75],[x,y+z*1.25]];
+ const glass=material==='glass',metal=material==='metal',neon=material==='neon';
+ const fill=(pts,style)=>{ctx.beginPath();pts.forEach((pt,i)=>i?ctx.lineTo(...pt):ctx.moveTo(...pt));ctx.closePath();ctx.fillStyle=style;ctx.fill();ctx.strokeStyle=glass?'rgba(255,255,255,.8)':hexA(p.fg,.35);ctx.lineWidth=3;ctx.stroke()};
+ ctx.save();ctx.shadowColor=hexA(p.a,.45);ctx.shadowBlur=size*.18;
+fill(top,gradient(x,y-z*1.4,x+z,y,[[0,glass?'rgba(220,248,255,.8)':metal?'#f4f6ff':p.a],[1,glass?'rgba(65,155,210,.25)':metal?'#71819c':p.c]]));
+ fill(left,gradient(x-z,y-z,x,y+z,[[0,glass?'rgba(115,205,245,.45)':metal?'#aab4c7':p.c],[1,glass?'rgba(25,72,130,.72)':metal?'#27334c':p.b]]));
+ fill(right,gradient(x,y-z,x+z,y+z,[[0,glass?'rgba(210,245,255,.45)':metal?'#e9edf5':p.b],[1,glass?'rgba(25,80,150,.8)':metal?'#53627d':p.a]]));
+ ctx.restore();
+ if(glass){ctx.save();ctx.strokeStyle='rgba(255,255,255,.65)';ctx.lineWidth=7;ctx.beginPath();ctx.moveTo(x-z*.78,y-z*.83);ctx.lineTo(x,y-z*1.28);ctx.lineTo(x+z*.72,y-z*.85);ctx.stroke();ctx.restore()}
+ if(neon){ctx.save();ctx.globalCompositeOperation='screen';ctx.shadowColor=p.a;ctx.shadowBlur=35;ctx.strokeStyle=p.a;ctx.lineWidth=7;ctx.strokeRect(x-z*.55,y-z*.55,z*1.1,z*1.1);ctx.restore()}
+}
+function drawSphere(x,y,r,p,material){
+ shadow(x+r*.2,y+r*.95,r*.9,r*.2,'rgba(0,0,0,.38)');
+ const gr=ctx.createRadialGradient(x-r*.38,y-r*.45,r*.05,x+r*.1,y+r*.1,r*1.2);
+ if(material==='metal'){gr.addColorStop(0,'#ffffff');gr.addColorStop(.18,p.b);gr.addColorStop(.38,'#26344e');gr.addColorStop(.57,'#e8edf5');gr.addColorStop(.76,p.c);gr.addColorStop(1,'#080b16')}
+ else if(material==='glass'){gr.addColorStop(0,'rgba(255,255,255,.98)');gr.addColorStop(.2,hexA(p.a,.75));gr.addColorStop(.58,hexA(p.b,.42));gr.addColorStop(1,'rgba(8,30,70,.9)')}
+ else{gr.addColorStop(0,'#fff');gr.addColorStop(.18,p.a);gr.addColorStop(.65,p.c);gr.addColorStop(1,'#080b16')}
+ ctx.save();ctx.shadowColor=hexA(p.a,.5);ctx.shadowBlur=r*.3;ctx.fillStyle=gr;ctx.beginPath();ctx.arc(x,y,r,0,Math.PI*2);ctx.fill();ctx.restore();
+ ctx.save();ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=r*.07;ctx.beginPath();ctx.ellipse(x-r*.22,y-r*.35,r*.23,r*.1,-.55,0,Math.PI*2);ctx.stroke();ctx.restore();
+}
+function drawTorus(x,y,r,p,material,angle){
+ ctx.save();ctx.translate(x,y);ctx.rotate(angle);shadow(0,r*.62,r*1.05,r*.2,'rgba(0,0,0,.35)');
+ ctx.lineWidth=r*.24;ctx.strokeStyle=gradient(-r,-r,r,r,[[0,material==='metal'?'#fff':p.b],[.22,p.a],[.48,'#202b43'],[.68,'#eef5ff'],[1,p.c]]);
+ ctx.shadowColor=hexA(p.a,.5);ctx.shadowBlur=r*.25;ctx.beginPath();ctx.ellipse(0,0,r,r*.43,0,0,Math.PI*2);ctx.stroke();
+ ctx.lineWidth=r*.035;ctx.strokeStyle='rgba(255,255,255,.8)';ctx.beginPath();ctx.ellipse(0,-r*.04,r*.99,r*.42,0,Math.PI*1.05,Math.PI*1.8);ctx.stroke();ctx.restore();
+}
+function drawPyramid(x,y,size,p){
+ const h=size*1.25,w=size*.95;ctx.save();ctx.shadowColor=hexA(p.a,.45);ctx.shadowBlur=size*.18;
+ const pts=[[x,y-h*.65],[x-w*.55,y+h*.35],[x+w*.55,y+h*.35],[x,y+h*.05]];
+ ctx.beginPath();ctx.moveTo(...pts[0]);ctx.lineTo(...pts[1]);ctx.lineTo(...pts[3]);ctx.closePath();ctx.fillStyle=gradient(x-w*.5,y,x,y+h,[[0,p.a],[1,p.c]]);ctx.fill();
+ ctx.beginPath();ctx.moveTo(...pts[0]);ctx.lineTo(...pts[3]);ctx.lineTo(...pts[2]);ctx.closePath();ctx.fillStyle=gradient(x,y-h*.6,x+w*.5,y+h,[[0,'#fff'],[.4,p.b],[1,p.a]]);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=3;ctx.stroke();ctx.restore();
+}
+function drawCylinder(x,y,size,p){
+ const rx=size*.45,ry=size*.17,h=size*.9;ctx.save();ctx.shadowColor=hexA(p.a,.4);ctx.shadowBlur=size*.15;
+ ctx.fillStyle=gradient(x-rx,y,x+rx,y,[[0,p.c],[.25,p.b],[.5,'#fff'],[.7,p.a],[1,p.c]]);
+ ctx.fillRect(x-rx,y-h/2,rx*2,h);
+ ctx.beginPath();ctx.ellipse(x,y-h/2,rx,ry,0,0,Math.PI*2);ctx.fillStyle=p.b;ctx.fill();ctx.strokeStyle='rgba(255,255,255,.7)';ctx.lineWidth=3;ctx.stroke();
+ ctx.beginPath();ctx.ellipse(x,y+h/2,rx,ry,0,0,Math.PI);ctx.stroke();ctx.restore();
+}
+function drawAbstract(x,y,size,p){
+ drawTorus(x-size*.12,y,size*.53,p,'metal',-.55);drawSphere(x+size*.22,y-size*.2,size*.34,p,'glass');drawCube(x-size*.25,y+size*.25,size*.43,p,'metal');
+}
+function drawObject(x,y,size,p){
+ shadow(x,y+size*.78,size*.65,size*.17,'rgba(0,0,0,.38)');
+ if(state.object==='cube'||state.object==='glass')drawCube(x,y,size,p,state.object==='glass'?'glass':state.material);
+ else if(state.object==='sphere')drawSphere(x,y,size*.62,p,state.material);
+ else if(state.object==='torus')drawTorus(x,y,size*.62,p,state.material,-.25);
+ else if(state.object==='pyramid')drawPyramid(x,y,size,p);
+ else if(state.object==='cylinder')drawCylinder(x,y,size,p);
+ else drawAbstract(x,y,size,p);
+}
+function drawText(W,H,p){
+ const title=$('title').value.trim()||'YOUR TITLE',body=$('body').value.trim(),footer=$('footer').value.trim();
+ let x=W*.085,y=H*.68,align='left';
+ const pos=$('textPosition').value;if(pos==='top')y=H*.11;if(pos==='center'){y=H*.42;align='center';x=W/2}if(pos==='right'){y=H*.26;align='left';x=W*.72}
+ const maxW=pos==='right'?W*.23:W*.78,fs=+$('titleSize').value;
+ ctx.save();ctx.textAlign=align;ctx.textBaseline='top';ctx.fillStyle=p.fg;
+ ctx.font=`900 ${fs}px system-ui,"Noto Sans SC",sans-serif`;
+ const lines=wrapText(title,maxW);lines.slice(0,3).forEach((line,i)=>ctx.fillText(line,x,y+i*fs*1.12));
+ let by=y+Math.min(lines.length,3)*fs*1.12+22;ctx.fillStyle=p.a;ctx.fillRect(align==='center'?x-50:x,by,100,7);by+=28;
+ ctx.fillStyle=hexA(p.fg,.88);ctx.font=`400 ${Math.max(24,fs*.28)}px system-ui,"Noto Sans SC",sans-serif`;
+ wrapText(body,maxW).slice(0,5).forEach((line,i)=>ctx.fillText(line,x,by+i*Math.max(24,fs*.43)));
+ ctx.font=`600 ${Math.max(17,fs*.2)}px system-ui,sans-serif`;ctx.fillStyle=hexA(p.fg,.65);ctx.textAlign='left';ctx.fillText(footer,W*.085,H*.94);
+ ctx.strokeStyle=hexA(p.fg,.25);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(W*.085,H*.925);ctx.lineTo(W*.915,H*.925);ctx.stroke();ctx.restore();
+}
+function wrapText(text,maxW){let lines=[];for(const para of text.split('\n')){let line='';for(const ch of para){if(ctx.measureText(line+ch).width>maxW&&line){lines.push(line);line=ch}else line+=ch}lines.push(line)}return lines}
+function render(){
+ const dims={poster:[1080,1350],square:[1080,1080],story:[1080,1920],land:[1600,900]}[$('ratio').value];canvas.width=dims[0];canvas.height=dims[1];
+ const W=canvas.width,H=canvas.height,p={...palettes[state.palette],bg:$('bg').value,fg:$('fg').value};
+ background(W,H,p);
+ const size=Math.min(W,H)*(+$('objectSize').value/100),x=W*(+$('objectX').value/100),y=H*(+$('objectY').value/100);
+ // Decorative orbit and depth cues
+ if(state.type!=='flat'){
+  ctx.save();ctx.strokeStyle=hexA(p.a,.45);ctx.lineWidth=5;ctx.beginPath();ctx.ellipse(x,y,size*.86,size*.34,-.38,Math.PI,Math.PI*2);ctx.stroke();ctx.restore();
+  drawObject(x,y,size,p);
+  if(+$('complexity').value>=3){drawSphere(x-size*.72,y-size*.62,size*.12,p,'metal');drawTorus(x+size*.72,y+size*.52,size*.28,p,'metal',.8)}
+  if(+$('complexity').value>=4){for(let i=0;i<8;i++){let a=i*Math.PI/4;ctx.fillStyle=hexA(p.b,.75);ctx.beginPath();ctx.arc(x+Math.cos(a)*size*.9,y+Math.sin(a)*size*.65,7+i%3*3,0,Math.PI*2);ctx.fill()}}
+  if(state.type==='type'){ctx.save();ctx.font='900 '+(size*.36)+'px system-ui';ctx.textAlign='center';ctx.fillStyle=p.a;ctx.fillText('3D',x,y+size*.95);ctx.restore()}
+ }else{
+  ctx.save();ctx.strokeStyle=hexA(p.a,.6);ctx.lineWidth=5;for(let i=0;i<9;i++){ctx.beginPath();ctx.arc(x,y,size*(.25+i*.08),0,Math.PI*2);ctx.stroke()}ctx.restore();
+ }
+ drawText(W,H,p);
+ state.images.forEach(im=>{ctx.save();ctx.globalAlpha=im.opacity;const w=im.size*W,h=w/im.ratio;ctx.drawImage(im.img,im.x*W-w/2,im.y*H-h/2,w,h);ctx.restore()});
+}
+function parseDescription(){
+ const d=$('desc').value.toLowerCase();
+ const has=(...words)=>words.some(w=>d.includes(w));
+ if(has('球体','球','sphere','圆球'))state.object='sphere';
+ else if(has('圆环','环绕','金属环','torus','圆环'))state.object='torus';
+ else if(has('圆柱','柱体'))state.object='cylinder';
+ else if(has('金字塔','多面锥','锥体'))state.object='pyramid';
+ else if(has('雕塑','抽象组合'))state.object='abstract';
+ else if(has('玻璃方块','玻璃立方体'))state.object='glass';
+ else if(has('立方体','方块','cube'))state.object='cube';
+ if(has('场景','建筑','空间纵深','房间','街道')){state.type='scene';$('environment').value='architect'}
+ else if(has('立体文字','挤出字体','立体字体'))state.type='type';
+ else if(has('平面','扁平','极简排版'))state.type='flat';
+ else state.type='3d';
+ if(has('玻璃','透明','半透明'))$('material').value='glass';
+ else if(has('金属','银色','铬','镜面'))$('material').value='metal';
+ else if(has('霓虹','发光'))$('material').value='neon';
+ else if(has('塑料'))$('material').value='plastic';
+ else if(has('石材','石头','水泥'))$('material').value='stone';
+ if(has('深蓝','蓝色','银色','科技'))state.palette='blue';
+ if(has('橙','暖色','紫色','夕阳'))state.palette='warm';
+ if(has('黑白','灰色','黑色白色'))state.palette='mono';
+ if(has('霓虹','荧光','粉蓝'))state.palette='neon';
+ if(has('大地色','棕色','沙色'))state.palette='earth';
+ if(has('左下','左下角'))$('textPosition').value='bottom';
+ if(has('左上','顶部','上方标题'))$('textPosition').value='top';
+ if(has('右侧','右边'))$('textPosition').value='right';
+ if(has('中央','中心标题'))$('textPosition').value='center';
+ const n=(d.match(/(\d+)\s*(个|只|颗|条)/)||[])[1];if(n)$('complexity').value=clamp(+n,1,5);
+ setActive('types',state.type);setActive('objects',state.object);setActive('palettes',state.palette);
+ $('material').dispatchEvent(new Event('change'));$('environment').dispatchEvent(new Event('change'));
+ $('bg').value=palettes[state.palette].bg;$('fg').value=palettes[state.palette].fg;
+ const detected=[];
+ detected.push('主体：'+({cube:'立方体',glass:'玻璃立方体',sphere:'球体',torus:'金属圆环',pyramid:'多面锥体',cylinder:'圆柱体',abstract:'抽象雕塑'}[state.object]));
+ detected.push('材质：'+$('material').selectedOptions[0].text);
+ detected.push('环境：'+$('environment').selectedOptions[0].text);
+ detected.push('构图：'+$('textPosition').selectedOptions[0].text);
+ $('analysis').hidden=false;$('analysis').textContent='本地解析结果：'+detected.join('；')+'。请检查这些识别结果是否符合你的原意。';
+ render();setStatus('已根据描述生成初版。若主体识别不准确，可在下方手动更改。');
+}
+$('understand').onclick=parseDescription;
+$('idea').onclick=()=>{$('desc').value='深蓝色未来空间中，一个悬浮的半透明玻璃立方体，外侧环绕两条抛光银色金属圆环，冷色边缘光，强烈透视和空间纵深，标题在左下角。';parseDescription()};
+$('render').onclick=()=>{state.material=$('material').value;state.environment=$('environment').value;render();setStatus('设计已应用。')};
+$('reroll').onclick=()=>{state.seed=(Math.random()*1e9)|0;const x=+$('objectX').value,y=+$('objectY').value;$('objectX').value=clamp(x+(Math.random()-.5)*16,20,80);$('objectY').value=clamp(y+(Math.random()-.5)*12,20,75);render()};
+$('types').onclick=e=>{if(e.target.dataset.v){state.type=e.target.dataset.v;setActive('types',state.type);render()}};
+$('objects').onclick=e=>{if(e.target.dataset.v){state.object=e.target.dataset.v;setActive('objects',state.object);render()}};
+$('palettes').onclick=e=>{if(e.target.dataset.v){state.palette=e.target.dataset.v;setActive('palettes',state.palette);$('bg').value=palettes[state.palette].bg;$('fg').value=palettes[state.palette].fg;render()}};
+['ratio','textPosition','bg','fg','objectSize','objectX','objectY','titleSize'].forEach(id=>$(id).addEventListener('input',render));
+$('material').addEventListener('change',()=>{state.material=$('material').value;render()});
+$('environment').addEventListener('change',()=>{state.environment=$('environment').value;render()});
+$('complexity').oninput=()=>{$('complexityText').textContent=['','简单：突出一个主体，几乎没有辅助装饰。','适中：主体清晰，搭配少量辅助元素。','中等：主体、光环和辅助物体共同构图。','丰富：增加空间层次、粒子和辅助物件。','极繁：更多层次、装饰和视觉细节。'][$('complexity').value];render()};
+$('save').onclick=()=>{render();canvas.toBlob(blob=>{if(!blob){setStatus('导出失败，请重试。');return}const url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download='poster-4.0.png';a.click();setTimeout(()=>URL.revokeObjectURL(url),1500);setStatus('PNG 已生成。如果手机没有自动保存，请检查浏览器下载记录。')},'image/png')};
+$('file').onchange=e=>{[...e.target.files].slice(0,6-state.images.length).forEach(file=>{const url=URL.createObjectURL(file),img=new Image();img.onload=()=>{state.images.push({img,url,ratio:img.width/img.height,x:.5,y:.5,size:.28,opacity:1});render();drawThumbs()};img.src=url});e.target.value=''};
+function drawThumbs(){const box=$('layers');box.replaceChildren();state.images.forEach((im,i)=>{const b=document.createElement('button'),img=document.createElement('img');img.src=im.url;img.className='thumb'+(state.selected===i?' active':'');b.append(img);b.onclick=()=>{state.selected=i;$('imageTools').hidden=false;$('imgSize').value=im.size*100;$('imgOpacity').value=im.opacity*100;drawThumbs()};box.append(b)})}
+$('imgSize').oninput=()=>{const im=state.images[state.selected];if(im){im.size=+$('imgSize').value/100;render()}};
+$('imgOpacity').oninput=()=>{const im=state.images[state.selected];if(im){im.opacity=+$('imgOpacity').value/100;render()}};
+$('imgCenter').onclick=()=>{const im=state.images[state.selected];if(im){im.x=.5;im.y=.5;render()}};
+$('imgDelete').onclick=()=>{const i=state.selected;if(i!==null&&state.images[i]){URL.revokeObjectURL(state.images[i].url);state.images.splice(i,1);state.selected=null;$('imageTools').hidden=true;drawThumbs();render()}};
+$('testAI').onclick=async()=>{const endpoint=$('endpoint').value.trim();if(!endpoint){$('aiStatus').textContent='尚未填写后端地址。当前仍可使用本地描述解析和 3D 绘制。';return}try{const r=await fetch(endpoint,{method:'OPTIONS'});$('aiStatus').textContent='服务器有响应（HTTP '+r.status+'）。这还不能证明设计接口已完整可用。'}catch(e){$('aiStatus').textContent='无法连接。请检查服务器地址、HTTPS 和跨域设置。'}};
+setActive('types',state.type);setActive('objects',state.object);setActive('palettes',state.palette);$('complexity').dispatchEvent(new Event('input'));render();
+})();
+</script>
+</body>
+</html>
